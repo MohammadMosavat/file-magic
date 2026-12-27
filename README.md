@@ -14,7 +14,7 @@ A GNOME Shell extension that converts files from the top bar.
 
 ## Install from source
 
-    gnome-extensions pack --force --extra-source=convert.js --extra-source=icons --extra-source=LICENSE
+    gnome-extensions pack --force --extra-source=convert.js --extra-source=pages.js --extra-source=previews.js --extra-source=widgets.js --extra-source=icons --extra-source=LICENSE
     gnome-extensions install --force file-magic@MohammadMosavat.github.io.shell-extension.zip
 
 Log out and back in, then:

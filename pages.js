@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+
+import {formatsOfKind} from './convert.js';
+import {button, chipGrid, column, label} from './widgets.js';
+
+export const THEMES = ['purple', 'blue', 'green', 'orange', 'pink'];
+const PANEL_STYLES = ['icon', 'text', 'both'];
+const KINDS = {
+    image: 'Images', video: 'Videos', audio: 'Audio', pdf: 'PDF',
+    word: 'Documents', markdown: 'Markdown', sheet: 'Sheets', slides: 'Slides',
+};
+
+export function settingsPage(settings) {
+    const page = column('fm-page');
+    let expanded = null;
+
+    const render = () => {
+        page.destroy_all_children();
+        const section = (title, values, key) => {
+            page.add_child(label(title, 'fm-heading'));
+            page.add_child(chipGrid(values, settings.get_string(key),
+                value => settings.set_string(key, value)));
+        };
+        section('Theme', THEMES, 'theme');
+        section('Top bar button', PANEL_STYLES, 'panel-style');
+
+        const toggle = (title, key) => {
+            const on = settings.get_boolean(key);
+            page.add_child(button(`${title}: ${on ? 'ON' : 'OFF'}`, 'fm-option',
+                () => settings.set_boolean(key, !on)));
+        };
+        toggle('Open on hover', 'open-on-hover');
+        toggle('Replace original by default', 'replace-original');
+
+        page.add_child(label('Default formats', 'fm-heading'));
+        const defaults = settings.get_value('default-formats').deepUnpack();
+        for (const [kind, title] of Object.entries(KINDS)) {
+            page.add_child(button(`${title}: ${defaults[kind]?.toUpperCase() ?? 'none'} ▾`, 'fm-option', () => {
+                expanded = expanded === kind ? null : kind;
+                render();
+            }));
+            if (expanded !== kind)
+                continue;
+            page.add_child(chipGrid(['none', ...formatsOfKind(kind)], defaults[kind] ?? 'none', format => {
+                const next = {...defaults, [kind]: format};
+                if (format === 'none')
+                    delete next[kind];
+                expanded = null;
+                settings.set_value('default-formats', new GLib.Variant('a{ss}', next));
+            }));
+        }
+
+        page.add_child(button('Reset all settings', 'fm-option',
+            () => settings.list_keys().forEach(key => settings.reset(key))));
+    };
+
+    const changedId = settings.connect('changed', render);
+    page.connect('destroy', () => settings.disconnect(changedId));
+    render();
+    return page;
+}
+
+export function aboutPage(metadata, onOpen) {
+    const page = column('fm-page');
+    page.add_child(label(`File Magic ${metadata['version-name']}`, 'fm-title'));
+    page.add_child(label('Convert files from the top bar. Copy, hover, pick a format.', 'fm-status'));
+    page.add_child(label('Made by MohammadMosavat · GPL-3.0-or-later', 'fm-status'));
+
+    const links = [
+        ['Source code', metadata.url],
+        ['Report a problem', `${metadata.url}/issues`],
+        ['My GitHub', 'https://github.com/MohammadMosavat'],
+    ];
+    for (const [title, uri] of links) {
+        page.add_child(button(`${title} ↗`, 'fm-option', () => {
+            onOpen();
+            Gio.AppInfo.launch_default_for_uri(uri, global.create_app_launch_context(0, -1));
+        }));
+    }
+    return page;
+}

@@ -4,32 +4,47 @@ import GLib from 'gi://GLib';
 
 const IMAGE = ['png', 'jpg', 'webp', 'avif', 'gif', 'ico', 'bmp', 'tiff'];
 const AUDIO = ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus', 'aiff'];
+const VIDEO = ['mp4', 'webm', 'mkv', 'mov', 'avi', 'flv', 'm4v', 'gif'];
+const SOUND = [...AUDIO, 'wma'];
+const TEXT = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html'];
 const GROUPS = {
-    image: {icon: 'image', from: [...IMAGE, 'jpeg', 'tif', 'heic', 'svg'], to: [...IMAGE, 'svg']},
-    video: {icon: 'video', from: ['mp4', 'mkv', 'mov', 'avi', 'webm', 'flv', 'm4v'], to: ['mp4', 'webm', 'mkv', 'mov', 'gif', ...AUDIO]},
-    audio: {icon: 'audio', from: [...AUDIO, 'wma'], to: AUDIO},
-    font: {icon: 'font', from: ['ttf', 'otf', 'woff2'], to: ['woff2', 'ttf']},
-    word: {icon: 'document', from: ['doc', 'docx', 'odt', 'rtf', 'txt'], to: ['pdf', 'docx', 'odt', 'rtf', 'txt']},
-    sheet: {icon: 'document', from: ['xls', 'xlsx', 'ods', 'csv'], to: ['pdf', 'xlsx', 'ods', 'csv']},
-    slides: {icon: 'document', from: ['ppt', 'pptx', 'odp'], to: ['pdf', 'pptx', 'odp']},
-    markdown: {icon: 'document', from: ['md', 'markdown'], to: ['html', 'docx', 'odt', 'pdf', 'txt']},
+    image: {icon: 'image', from: [...IMAGE, 'jpeg', 'tif', 'heic', 'svg'], to: [...IMAGE, 'heic', 'svg', 'pdf']},
+    video: {icon: 'video', from: ['mp4', 'mkv', 'mov', 'avi', 'webm', 'flv', 'm4v'], to: [...VIDEO, ...SOUND]},
+    audio: {icon: 'audio', from: SOUND, to: SOUND},
+    font: {icon: 'font', from: ['ttf', 'otf', 'woff2'], to: ['woff2', 'ttf', 'otf']},
+    pdf: {icon: 'document', from: ['pdf'], to: ['docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html', 'pptx', 'png', 'jpg']},
+    word: {icon: 'document', from: ['doc', 'docx', 'odt', 'rtf', 'txt'], to: TEXT},
+    markdown: {icon: 'document', from: ['md', 'markdown', 'html'], to: TEXT},
+    sheet: {icon: 'document', from: ['xls', 'xlsx', 'ods', 'csv'], to: ['pdf', 'xlsx', 'xls', 'ods', 'csv']},
+    slides: {icon: 'document', from: ['ppt', 'pptx', 'odp'], to: ['pdf', 'pptx', 'ppt', 'odp']},
 };
+const ALIASES = {jpeg: 'jpg', tif: 'tiff', markdown: 'md'};
 
 const extensionOf = file => file.get_basename().split('.').pop().toLowerCase();
+const typeOf = file => ALIASES[extensionOf(file)] ?? extensionOf(file);
 const stemOf = file => file.get_basename().replace(/\.[^.]+$/, '');
 const groupOf = file => Object.keys(GROUPS).find(name => GROUPS[name].from.includes(extensionOf(file)));
 
+export const kindOf = file => groupOf(file);
+export const formatsOfKind = kind => GROUPS[kind].to;
 export const iconFor = file => GROUPS[groupOf(file)]?.icon ?? 'error';
 
-export function formatsFor(files) {
-    const group = files.length ? groupOf(files[0]) : null;
-    if (!group || files.some(file => groupOf(file) !== group))
+export function formatsFor(file) {
+    const group = groupOf(file);
+    if (!group)
         return [];
-    let formats = GROUPS[group].to;
-    // WOFF2 can only be unpacked, and TTF/OTF can only be packed.
+    // A font can only be packed into WOFF2 or unpacked from it.
     if (group === 'font')
-        formats = files.every(file => extensionOf(file) === 'woff2') ? ['ttf'] : ['woff2'];
-    return formats.filter(format => files.every(file => extensionOf(file) !== format));
+        return extensionOf(file) === 'woff2' ? [isCff(file) ? 'otf' : 'ttf'] : ['woff2'];
+    return GROUPS[group].to.filter(format => format !== typeOf(file));
+}
+
+// A WOFF2 header stores which kind of font is inside.
+function isCff(file) {
+    const stream = file.read(null);
+    const header = stream.read_bytes(8, null).get_data();
+    stream.close(null);
+    return new TextDecoder().decode(header.slice(4, 8)) === 'OTTO';
 }
 
 function findTool(...names) {
@@ -90,8 +105,10 @@ function commandFor(input, output, format, workDir) {
         return [findTool('pandoc'), '-s', source, ...format === 'txt' ? ['-t', 'plain'] : [], '-o', target];
 
     const profile = workDir.get_child('profile').get_uri();
-    return [findTool('soffice'), `-env:UserInstallation=${profile}`, '--headless',
-        '--convert-to', format, '--outdir', workDir.get_path(), source];
+    const args = [findTool('soffice'), `-env:UserInstallation=${profile}`, '--headless'];
+    if (group === 'pdf')
+        args.push(`--infilter=${format === 'pptx' ? 'impress' : 'writer'}_pdf_import`);
+    return [...args, '--convert-to', format, '--outdir', workDir.get_path(), source];
 }
 
 // Wraps the picture inside an SVG file; it does not trace it into vector paths.
@@ -131,11 +148,85 @@ async function renderSvg(input, workDir, cancellable) {
     return png;
 }
 
-// Pandoc needs LaTeX to write PDF, so go through DOCX and LibreOffice instead.
-async function writeMarkdownPdf(input, workDir, cancellable) {
-    const docx = workDir.get_child(`${stemOf(input)}.docx`);
-    await run(commandFor(input, docx, 'docx', workDir), cancellable);
-    await run(commandFor(docx, null, 'pdf', workDir), cancellable);
+// Runs one conversion step inside the temporary folder and returns the result.
+async function step(input, format, workDir, cancellable) {
+    const output = workDir.get_child(`${stemOf(input)}.${format}`);
+    await run(commandFor(input, output, format, workDir), cancellable);
+    return output;
+}
+
+async function toDocument(input, format, workDir, cancellable) {
+    const group = groupOf(input);
+    const type = typeOf(input);
+
+    if (group === 'pdf' && format === 'txt') {
+        const output = workDir.get_child(`${stemOf(input)}.txt`);
+        await run([findTool('pdftotext'), '-layout', input.get_path(), output.get_path()], cancellable);
+        return output;
+    }
+
+    // Pandoc handles Markdown and HTML, but cannot read PDF, DOC or RTF.
+    const pandocOutput = ['md', 'html'].includes(format);
+    if (group !== 'markdown' && !pandocOutput)
+        return step(input, format, workDir, cancellable);
+
+    let source = input;
+    if (group !== 'markdown' && !['docx', 'odt', 'txt'].includes(type))
+        source = await step(input, 'docx', workDir, cancellable);
+
+    // LibreOffice writes the formats Pandoc can't (or would need LaTeX for).
+    const viaDocx = ['pdf', 'doc'].includes(format);
+    const output = workDir.get_child(`${stemOf(input)}.${viaDocx ? 'docx' : format}`);
+    const args = [findTool('pandoc'), '-s', source.get_path(), '-o', output.get_path()];
+    if (typeOf(source) === 'txt')
+        args.push('-f', 'markdown');
+    if (format === 'txt')
+        args.push('-t', 'plain');
+    if (format === 'html')
+        args.push('--embed-resources');
+    await run(args, cancellable);
+    return viaDocx ? step(output, format, workDir, cancellable) : output;
+}
+
+async function toImage(input, format, workDir, cancellable) {
+    const source = extensionOf(input) === 'svg'
+        ? await renderSvg(input, workDir, cancellable) : input;
+    const output = workDir.get_child(`${stemOf(input)}.${format}`);
+
+    if (format === 'svg') {
+        await writeSvg(source, output, workDir, cancellable);
+    } else if (format === 'heic') {
+        const png = typeOf(source) === 'png' ? source : await step(source, 'png', workDir, cancellable);
+        await run([findTool('heif-enc'), png.get_path(), '-o', output.get_path()], cancellable);
+    } else {
+        await run(commandFor(source, output, format, workDir), cancellable);
+    }
+    return output;
+}
+
+// One image per PDF page; several pages are kept together in a folder.
+async function pdfToImages(input, format, workDir, cancellable) {
+    const pages = workDir.get_child('pages');
+    pages.make_directory(null);
+    await run([findTool('pdftoppm'), format === 'jpg' ? '-jpeg' : '-png', '-r', '150',
+        input.get_path(), pages.get_child('page').get_path()], cancellable);
+
+    const children = pages.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, null);
+    const first = children.next_file(null);
+    const several = children.next_file(null) !== null;
+    children.close(null);
+    return several ? pages : pages.get_child(first.get_name());
+}
+
+function produce(input, format, workDir, cancellable) {
+    const group = groupOf(input);
+    if (group === 'pdf' && ['png', 'jpg'].includes(format))
+        return pdfToImages(input, format, workDir, cancellable);
+    if (group === 'image')
+        return toImage(input, format, workDir, cancellable);
+    if (['pdf', 'word', 'markdown'].includes(group))
+        return toDocument(input, format, workDir, cancellable);
+    return step(input, format, workDir, cancellable);
 }
 
 export async function convert(input, format, replace, cancellable) {
@@ -144,18 +235,12 @@ export async function convert(input, format, replace, cancellable) {
     const workDir = folder.get_child(`.file-magic-${GLib.uuid_string_random()}`);
     workDir.make_directory(null);
     try {
-        const output = workDir.get_child(`${stemOf(input)}.${format}`);
-        if (format === 'svg')
-            await writeSvg(input, output, workDir, cancellable);
-        else if (format === 'pdf' && groupOf(input) === 'markdown')
-            await writeMarkdownPdf(input, workDir, cancellable);
-        else if (extensionOf(input) === 'svg')
-            await run(commandFor(await renderSvg(input, workDir, cancellable), output, format, workDir), cancellable);
-        else
-            await run(commandFor(input, output, format, workDir), cancellable);
-        let destination = folder.get_child(`${stemOf(input)}.${format}`);
+        const output = await produce(input, format, workDir, cancellable);
+        const isFolder = output.query_file_type(Gio.FileQueryInfoFlags.NONE, null) === Gio.FileType.DIRECTORY;
+        const suffix = isFolder ? ' pages' : `.${format}`;
+        let destination = folder.get_child(`${stemOf(input)}${suffix}`);
         for (let i = 1; destination.query_exists(null); i++)
-            destination = folder.get_child(`${stemOf(input)} (${i}).${format}`);
+            destination = folder.get_child(`${stemOf(input)} (${i})${suffix}`);
         output.move(destination, Gio.FileCopyFlags.NONE, null, null);
         // Trash rather than delete, so the previous version can be restored.
         if (replace)
