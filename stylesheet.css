@@ -1,0 +1,21 @@
+.fm-card { width: 22em; spacing: 12px; padding: 4px; }
+.fm-title { font-size: 1.3em; font-weight: bold; }
+.fm-zone {
+    spacing: 8px;
+    padding: 20px;
+    border: 2px dashed rgba(160, 120, 255, 0.7);
+    border-radius: 20px;
+    background-color: rgba(140, 90, 255, 0.12);
+}
+.fm-picture { icon-size: 48px; color: #b39dff; }
+.fm-toggle { padding: 8px 12px; border-radius: 12px; background-color: rgba(128, 128, 128, 0.18); }
+.fm-toggle:checked { background-color: rgba(255, 140, 60, 0.35); }
+.fm-names, .fm-status { text-align: center; }
+.fm-chips, .fm-row { spacing: 8px; }
+.fm-chip {
+    padding: 8px 10px;
+    border-radius: 99px;
+    font-weight: bold;
+    background-color: rgba(140, 90, 255, 0.25);
+}
+.fm-chip:hover, .fm-chip:focus { background-color: #7c4dff; color: #ffffff; }
