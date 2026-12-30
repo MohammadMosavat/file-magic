@@ -3,7 +3,7 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
-const PER_ROW = 4;
+const PER_ROW = 6;
 
 export const column = styleClass => new St.BoxLayout({
     style_class: styleClass,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Soup from 'gi://Soup?version=3.0';
 import St from 'gi://St';
 
 import {formatsOfKind} from './convert.js';
@@ -63,11 +64,91 @@ export function settingsPage(settings) {
     return page;
 }
 
+function run(argv) {
+    const process = Gio.Subprocess.new(argv,
+        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+    return new Promise((resolve, reject) => {
+        process.communicate_utf8_async(null, null, (source, result) => {
+            try {
+                const [, stdout, stderr] = source.communicate_utf8_finish(result);
+                if (source.get_successful())
+                    resolve(stdout);
+                else
+                    reject(new Error((stderr || stdout).trim().split('\n').pop() || 'Command failed'));
+            } catch (error) {
+                reject(error);
+            }
+        });
+    });
+}
+
+async function download(uri) {
+    const session = new Soup.Session();
+    const message = Soup.Message.new('GET', uri);
+    if (!message)
+        throw new Error('Invalid update address');
+    const bytes = await session.send_and_read_async(message, GLib.PRIORITY_DEFAULT, null);
+    if (message.get_status() !== Soup.Status.OK)
+        throw new Error(`GitHub replied ${message.get_status()}`);
+    return bytes.get_data();
+}
+
+// Pulls the latest main branch from GitHub and copies it over the installed extension.
+async function updateFromGitHub(metadata) {
+    const temp = GLib.build_filenamev([
+        GLib.get_tmp_dir(),
+        `file-magic-update-${GLib.uuid_string_random()}`,
+    ]);
+    GLib.mkdir_with_parents(temp, 0o700);
+    try {
+        const archive = GLib.build_filenamev([temp, 'main.tar.gz']);
+        const data = await download(`${metadata.url}/archive/refs/heads/main.tar.gz`);
+        GLib.file_set_contents(archive, data);
+
+        const source = GLib.build_filenamev([temp, 'source']);
+        GLib.mkdir_with_parents(source, 0o755);
+        await run(['tar', '-xzf', archive, '-C', source, '--strip-components=1']);
+
+        const dest = GLib.build_filenamev([
+            GLib.get_user_data_dir(),
+            'gnome-shell',
+            'extensions',
+            metadata.uuid,
+        ]);
+        GLib.mkdir_with_parents(dest, 0o755);
+        await run(['cp', '-a', `${source}/.`, dest]);
+
+        const schemas = GLib.build_filenamev([dest, 'schemas']);
+        if (GLib.file_test(schemas, GLib.FileTest.IS_DIR))
+            await run([GLib.find_program_in_path('glib-compile-schemas') ?? 'glib-compile-schemas',
+                schemas]);
+    } finally {
+        await run(['rm', '-rf', temp]).catch(() => {});
+    }
+}
+
 export function aboutPage(metadata, onOpen) {
     const page = column('fm-page');
     page.add_child(label(`File Magic ${metadata['version-name']}`, 'fm-title'));
     page.add_child(label('Convert files from the top bar. Copy, hover, pick a format.', 'fm-status'));
     page.add_child(label('Made by MohammadMosavat · GPL-3.0-or-later', 'fm-status'));
+
+    const updateStatus = label('', 'fm-status');
+    const updateButton = button('Update extension from GitHub ⟳', 'fm-option', async () => {
+        updateButton.reactive = false;
+        updateButton.opacity = 120;
+        updateStatus.text = 'Updating from GitHub…';
+        try {
+            await updateFromGitHub(metadata);
+            updateStatus.text = 'Updated! Log out and back in to use the new version.';
+        } catch (error) {
+            updateStatus.text = `Update failed: ${error.message}`;
+        }
+        updateButton.reactive = true;
+        updateButton.opacity = 255;
+    });
+    page.add_child(updateButton);
+    page.add_child(updateStatus);
 
     const links = [
         ['Source code', metadata.url],

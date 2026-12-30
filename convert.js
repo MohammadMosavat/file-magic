@@ -2,28 +2,36 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-const IMAGE = ['png', 'jpg', 'webp', 'avif', 'gif', 'ico', 'bmp', 'tiff'];
-const AUDIO = ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus', 'aiff'];
-const VIDEO = ['mp4', 'webm', 'mkv', 'mov', 'avi', 'flv', 'm4v', 'gif'];
-const SOUND = [...AUDIO, 'wma'];
-const TEXT = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html'];
+const IMAGE = ['png', 'jpg', 'webp', 'avif', 'gif', 'ico', 'bmp', 'tiff',
+    'tga', 'pcx', 'ppm', 'pgm', 'pbm', 'xbm', 'xpm', 'psd', 'jp2'];
+const AUDIO = ['mp3', 'wav', 'flac', 'ogg', 'm4a', 'aac', 'opus', 'aiff', 'wma', 'ac3', 'au'];
+const AUDIO_IN = [...AUDIO, 'ape', 'wv', 'mka'];
+const VIDEO = ['mp4', 'webm', 'mkv', 'mov', 'avi', 'flv', 'm4v', 'gif', 'mpg', 'wmv', '3gp', 'ogv', 'ts'];
+const VIDEO_IN = [...VIDEO, 'm2ts', 'mts', 'vob', 'asf', 'rm', 'rmvb'];
+const TEXT = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html', 'epub'];
 const GROUPS = {
-    image: {icon: 'image', from: [...IMAGE, 'jpeg', 'tif', 'heic', 'svg'], to: [...IMAGE, 'heic', 'svg', 'pdf']},
-    video: {icon: 'video', from: ['mp4', 'mkv', 'mov', 'avi', 'webm', 'flv', 'm4v'], to: [...VIDEO, ...SOUND]},
-    audio: {icon: 'audio', from: SOUND, to: SOUND},
+    image: {icon: 'image', from: [...IMAGE, 'heic', 'svg'], to: [...IMAGE, 'heic', 'svg', 'pdf']},
+    video: {icon: 'video', from: VIDEO_IN, to: [...VIDEO, ...AUDIO]},
+    audio: {icon: 'audio', from: AUDIO_IN, to: AUDIO},
     font: {icon: 'font', from: ['ttf', 'otf', 'woff2'], to: ['woff2', 'ttf', 'otf']},
-    pdf: {icon: 'document', from: ['pdf'], to: ['docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html', 'pptx', 'png', 'jpg']},
+    pdf: {icon: 'document', from: ['pdf'], to: ['docx', 'doc', 'odt', 'rtf', 'txt', 'md', 'html', 'epub', 'pptx', 'ppt', 'odp', 'xlsx', 'xls', 'ods', 'csv', 'png', 'jpg']},
     word: {icon: 'document', from: ['doc', 'docx', 'odt', 'rtf', 'txt'], to: TEXT},
-    markdown: {icon: 'document', from: ['md', 'markdown', 'html'], to: TEXT},
-    sheet: {icon: 'document', from: ['xls', 'xlsx', 'ods', 'csv'], to: ['pdf', 'xlsx', 'xls', 'ods', 'csv']},
-    slides: {icon: 'document', from: ['ppt', 'pptx', 'odp'], to: ['pdf', 'pptx', 'ppt', 'odp']},
+    markdown: {icon: 'document', from: ['md', 'html', 'epub'], to: TEXT},
+    sheet: {icon: 'document', from: ['xls', 'xlsx', 'ods', 'csv'], to: ['pdf', 'xlsx', 'xls', 'ods', 'csv', 'html', 'txt']},
+    slides: {icon: 'document', from: ['ppt', 'pptx', 'odp'], to: ['pdf', 'pptx', 'ppt', 'odp', 'html']},
 };
-const ALIASES = {jpeg: 'jpg', tif: 'tiff', markdown: 'md'};
+const ALIASES = {
+    jpeg: 'jpg', tif: 'tiff', markdown: 'md', htm: 'html',
+    aif: 'aiff', aifc: 'aiff', mpeg: 'mpg',
+};
 
 const extensionOf = file => file.get_basename().split('.').pop().toLowerCase();
 const typeOf = file => ALIASES[extensionOf(file)] ?? extensionOf(file);
 const stemOf = file => file.get_basename().replace(/\.[^.]+$/, '');
-const groupOf = file => Object.keys(GROUPS).find(name => GROUPS[name].from.includes(extensionOf(file)));
+const groupOf = file => {
+    const type = typeOf(file);
+    return Object.keys(GROUPS).find(name => GROUPS[name].from.includes(type));
+};
 
 export const kindOf = file => groupOf(file);
 export const formatsOfKind = kind => GROUPS[kind].to;
@@ -165,8 +173,8 @@ async function toDocument(input, format, workDir, cancellable) {
         return output;
     }
 
-    // Pandoc handles Markdown and HTML, but cannot read PDF, DOC or RTF.
-    const pandocOutput = ['md', 'html'].includes(format);
+    // Pandoc handles Markdown, HTML and EPUB, but cannot read PDF, DOC or RTF.
+    const pandocOutput = ['md', 'html', 'epub'].includes(format);
     if (group !== 'markdown' && !pandocOutput)
         return step(input, format, workDir, cancellable);
 
