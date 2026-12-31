@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<schemalist>
-  <schema id="org.gnome.shell.extensions.file-magic" path="/org/gnome/shell/extensions/file-magic/">
-    <key name="open-popup" type="as">
-      <default><![CDATA[['<Super><Shift>c']]]></default>
-      <summary>Open the converter popup</summary>
-    </key>
-  </schema>
-</schemalist>

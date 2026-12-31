@@ -1,7 +1,0 @@
-/* White text everywhere in the popup */
-.fm-card,
-.fm-card StLabel,
-.fm-card StButton,
-.fm-card StIcon {
-  color: #ffffff;
-}

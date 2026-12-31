@@ -1,88 +1,89 @@
-# File Magic — GNOME Shell extension + GTK4 companion
+# File Magic
 
-File Magic adds a small icon to the GNOME top panel. Open it to launch a GTK4 window that accepts files by drag and drop or through the **Add files** button.
+A GNOME Shell extension that converts files from the top bar — no extra app window.
+Everything lives in one popup panel with **Convert**, **Settings** and **About** tabs.
+
+## Features
+
+- **Convert tab**: copy files (Ctrl+C or copy their paths), open the Magic button, and pick a format.
+  - Single file: click a format chip and it converts immediately.
+  - Multiple files: pick one format for all files, or click any file to change its format separately.
+- **Settings tab**:
+  - Five accent themes (purple, blue, green, orange, pink).
+  - Top bar button style: icon only, text only, or both.
+  - Open on hover and replace-original toggles.
+  - Default output format per file category (images, videos, audio, fonts, PDF, documents, Markdown, sheets, slides).
+- **About tab**: links to the repo and an **Update extension from GitHub** button.
+
+Supported conversions cover common and legacy formats:
+
+- Images: PNG, JPG, WebP, AVIF, GIF, ICO, BMP, TIFF, TGA, PCX, PPM, PGM, PBM, XBM, XPM, PSD, JP2, HEIC, SVG, PDF
+- Video: MP4, WebM, MKV, MOV, AVI, FLV, M4V, GIF, MPG, WMV, 3GP, OGV, TS (plus audio extraction)
+- Audio: MP3, WAV, FLAC, OGG, M4A, AAC, OPUS, AIFF, WMA, AC3, AU
+- Documents: PDF, DOCX, DOC, ODT, RTF, TXT, MD, HTML, EPUB, XLS/XLSX/ODS/CSV, PPT/PPTX/ODP
+- Fonts: TTF, OTF, WOFF2
 
 ## Install from GitHub Releases (no cloning)
 
-Install the requirements first:
-
-```bash
-sudo apt update
-sudo apt install python3-gi gir1.2-gtk-4.0 unzip
-```
-
-Download the latest release, extract it, and run the installer:
+Download the latest extension zip:
 
 ```bash
 curl -L -o /tmp/file-magic.zip \
-  https://github.com/MohammadMosavat/file-magic/releases/latest/download/file-magic-gnome.zip
-rm -rf /tmp/file-magic-install
-unzip -q /tmp/file-magic.zip -d /tmp/file-magic-install
-/tmp/file-magic-install/file-magic-gnome/file-converter@mohammad.local/install.sh
+  https://github.com/MohammadMosavat/file-magic/releases/latest/download/file-magic@MohammadMosavat.github.io.shell-extension.zip
+gnome-extensions install --force /tmp/file-magic.zip
 ```
 
-Then log out and back in, and enable the extension:
+Log out and back in, then enable it:
 
 ```bash
-gnome-extensions enable file-converter@mohammad.local
+gnome-extensions enable file-magic@MohammadMosavat.github.io
 ```
 
-You can also download the zip manually from the
+Or download the zip manually from the
 [Releases page](https://github.com/MohammadMosavat/file-magic/releases/latest).
 
 ## Install from source
 
-On Ubuntu, make sure GTK4's Python bindings are installed:
-
 ```bash
-sudo apt update
-sudo apt install python3-gi gir1.2-gtk-4.0
+git clone https://github.com/MohammadMosavat/file-magic.git
+cd file-magic
+gnome-extensions pack --force \
+  --extra-source=convert.js \
+  --extra-source=pages.js \
+  --extra-source=previews.js \
+  --extra-source=widgets.js \
+  --extra-source=icons \
+  --extra-source=LICENSE
+gnome-extensions install --force file-magic@MohammadMosavat.github.io.shell-extension.zip
 ```
 
-Then run the installer from the repo directory:
+Log out and back in, then:
 
 ```bash
-./file-converter@mohammad.local/install.sh
+gnome-extensions enable file-magic@MohammadMosavat.github.io
 ```
 
-Enable the extension:
+## Requirements
+
+Install the tools for the conversions you use:
 
 ```bash
-gnome-extensions enable file-converter@mohammad.local
+sudo apt install librsvg2-bin imagemagick ffmpeg libreoffice pandoc \
+  fonttools python3-brotli libheif1 poppler-utils
 ```
 
-If the extension is not loaded immediately, log out and back in. On Wayland, restarting GNOME Shell is not supported in the same way as on Xorg.
+## Usage
 
-## Optional conversion engines
+1. Select files in your file manager and press **Ctrl+C** (or copy their full paths).
+2. Click or hover over **Magic** in the top bar.
+3. Pick an output format. For several files, you can change the format for each file individually.
+4. Turn on **Replace original** if you want the old file moved to the Trash.
+5. Click **Convert**. Files are saved next to the originals.
 
-Install only the tools for the formats you intend to use:
+## Update
 
-```bash
-sudo apt install imagemagick ffmpeg libreoffice pandoc
-```
+Open the extension → **About** tab → **Update extension from GitHub**, then log out and back in.
 
-Font conversions use FontTools and Brotli:
+## License
 
-```bash
-python3 -m pip install --user fonttools brotli
-```
-
-On distributions that block user-wide pip installs, use a virtual environment or the distribution's `python3-fonttools` package where available.
-
-## Current features
-
-- GNOME top-panel launcher.
-- GTK4 drag-and-drop for multiple local files.
-- Add files using a native file picker.
-- Format options based on the selected input type.
-- Save beside each original file by default, or select a destination folder.
-- Avoids overwriting existing files by adding `(1)`, `(2)`, etc.
-- Per-file conversion errors are reported in the window.
-- Uses ImageMagick, FFmpeg, LibreOffice, Pandoc and FontTools when installed.
-
-## Notes
-
-- For batch conversion, selected files must belong to the same supported conversion category and have at least one common output format.
-- This is a first implementation. Some formats require additional codecs or libraries in the installed conversion tools.
-- SVG input depends on ImageMagick's SVG delegate (often librsvg). HEIC input depends on HEIC support in ImageMagick.
-- Office conversions use LibreOffice; output quality and supported conversions depend on the source document and LibreOffice filters.
+GPL-3.0-or-later

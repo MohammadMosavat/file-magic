@@ -1,7 +1,0 @@
-{
-  "uuid": "file-converter@mohammad.local",
-  "name": "File Magic",
-  "description": "Convert images, audio, video, documents and fonts from a drag-and-drop GTK window",
-  "settings-schema": "org.gnome.shell.extensions.file-magic",
-  "shell-version": ["45", "46", "47", "48", "49", "50", "51"]
-}

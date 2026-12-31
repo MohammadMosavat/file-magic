@@ -1,0 +1,61 @@
+.fm-card { width: 36em; spacing: 12px; padding: 4px; color: #ffffff; }
+.fm-title { font-size: 1.4em; font-weight: bold; color: #ffffff; }
+.fm-zone {
+    spacing: 8px;
+    padding: 28px;
+    border: 2px dashed rgba(160, 120, 255, 0.7);
+    border-radius: 24px;
+    background-color: rgba(140, 90, 255, 0.12);
+}
+.fm-picture { color: #b39dff; }
+.fm-toggle { padding: 10px 14px; border-radius: 12px; background-color: rgba(128, 128, 128, 0.18); color: #ffffff; }
+.fm-toggle:checked { background-color: rgba(255, 140, 60, 0.35); }
+.fm-names, .fm-status { text-align: center; color: #ffffff; }
+.fm-chips, .fm-row { spacing: 10px; }
+.fm-chip {
+    padding: 11px 15px;
+    border-radius: 99px;
+    font-size: 1.05em;
+    font-weight: bold;
+    background-color: rgba(140, 90, 255, 0.25);
+    color: #ffffff;
+}
+.fm-chip:hover, .fm-chip:focus { background-color: #7c4dff; color: #ffffff; }
+.fm-scroll { max-height: 34em; }
+.fm-list { spacing: 10px; }
+.fm-heading { font-weight: bold; color: #ffffff; }
+.fm-skipped { color: rgba(255, 255, 255, 0.7); }
+.fm-file { padding: 10px 12px; border-radius: 12px; background-color: rgba(128, 128, 128, 0.15); color: #ffffff; }
+.fm-file:hover, .fm-file:focus { background-color: rgba(140, 90, 255, 0.25); }
+.fm-file-content { spacing: 8px; }
+.fm-badge { font-weight: bold; color: rgba(255, 255, 255, 0.7); }
+.fm-badge-set { color: #ffffff; }
+.fm-chip-selected { background-color: #7c4dff; color: #ffffff; }
+.fm-convert { padding: 14px; border-radius: 99px; font-size: 1.05em; font-weight: bold; background-color: #7c4dff; color: #ffffff; }
+
+.fm-page { spacing: 10px; color: #ffffff; }
+.fm-tab { padding: 9px 10px; border-radius: 12px; background-color: rgba(128, 128, 128, 0.12); color: #ffffff; }
+.fm-tab:hover, .fm-tab:focus { background-color: rgba(128, 128, 128, 0.25); }
+.fm-tab-active { background-color: #7c4dff; font-weight: bold; color: #ffffff; }
+.fm-option { padding: 10px 14px; border-radius: 12px; background-color: rgba(128, 128, 128, 0.18); color: #ffffff; }
+.fm-text-preview { padding: 10px; border-radius: 10px; font-family: monospace; font-size: 0.85em; background-color: rgba(128, 128, 128, 0.15); color: #ffffff; }
+
+.fm-theme-blue .fm-zone { border-color: rgba(53, 132, 228, 0.7); background-color: rgba(53, 132, 228, 0.12); }
+.fm-theme-blue .fm-picture { color: #8fc0ff; }
+.fm-theme-blue .fm-chip, .fm-theme-blue .fm-file:hover { background-color: rgba(53, 132, 228, 0.25); }
+.fm-theme-blue .fm-chip:hover, .fm-theme-blue .fm-chip:focus, .fm-theme-blue .fm-chip-selected, .fm-theme-blue .fm-convert, .fm-theme-blue .fm-tab-active { background-color: #3584e4; color: #ffffff; }
+
+.fm-theme-green .fm-zone { border-color: rgba(46, 160, 100, 0.7); background-color: rgba(46, 160, 100, 0.12); }
+.fm-theme-green .fm-picture { color: #7fe0ad; }
+.fm-theme-green .fm-chip, .fm-theme-green .fm-file:hover { background-color: rgba(46, 160, 100, 0.25); }
+.fm-theme-green .fm-chip:hover, .fm-theme-green .fm-chip:focus, .fm-theme-green .fm-chip-selected, .fm-theme-green .fm-convert, .fm-theme-green .fm-tab-active { background-color: #2a8f5c; color: #ffffff; }
+
+.fm-theme-orange .fm-zone { border-color: rgba(230, 120, 30, 0.7); background-color: rgba(230, 120, 30, 0.12); }
+.fm-theme-orange .fm-picture { color: #ffb873; }
+.fm-theme-orange .fm-chip, .fm-theme-orange .fm-file:hover { background-color: rgba(230, 120, 30, 0.25); }
+.fm-theme-orange .fm-chip:hover, .fm-theme-orange .fm-chip:focus, .fm-theme-orange .fm-chip-selected, .fm-theme-orange .fm-convert, .fm-theme-orange .fm-tab-active { background-color: #c96a12; color: #ffffff; }
+
+.fm-theme-pink .fm-zone { border-color: rgba(220, 70, 140, 0.7); background-color: rgba(220, 70, 140, 0.12); }
+.fm-theme-pink .fm-picture { color: #ff9ac9; }
+.fm-theme-pink .fm-chip, .fm-theme-pink .fm-file:hover { background-color: rgba(220, 70, 140, 0.25); }
+.fm-theme-pink .fm-chip:hover, .fm-theme-pink .fm-chip:focus, .fm-theme-pink .fm-chip-selected, .fm-theme-pink .fm-convert, .fm-theme-pink .fm-tab-active { background-color: #c93b82; color: #ffffff; }
