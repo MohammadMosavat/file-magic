@@ -2,7 +2,35 @@
 
 File Magic adds a small icon to the GNOME top panel. Open it to launch a GTK4 window that accepts files by drag and drop or through the **Add files** button.
 
-## Install
+## Install from GitHub Releases (no cloning)
+
+Install the requirements first:
+
+```bash
+sudo apt update
+sudo apt install python3-gi gir1.2-gtk-4.0 unzip
+```
+
+Download the latest release, extract it, and run the installer:
+
+```bash
+curl -L -o /tmp/file-magic.zip \
+  https://github.com/MohammadMosavat/file-magic/releases/latest/download/file-magic-gnome.zip
+rm -rf /tmp/file-magic-install
+unzip -q /tmp/file-magic.zip -d /tmp/file-magic-install
+/tmp/file-magic-install/file-magic-gnome/file-converter@mohammad.local/install.sh
+```
+
+Then log out and back in, and enable the extension:
+
+```bash
+gnome-extensions enable file-converter@mohammad.local
+```
+
+You can also download the zip manually from the
+[Releases page](https://github.com/MohammadMosavat/file-magic/releases/latest).
+
+## Install from source
 
 On Ubuntu, make sure GTK4's Python bindings are installed:
 
@@ -11,7 +39,7 @@ sudo apt update
 sudo apt install python3-gi gir1.2-gtk-4.0
 ```
 
-Extract this archive, enter the extracted directory, then run:
+Then run the installer from the repo directory:
 
 ```bash
 ./file-converter@mohammad.local/install.sh
