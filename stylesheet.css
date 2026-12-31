@@ -1,8 +1,8 @@
-.fm-card { width: 36em; spacing: 12px; padding: 4px; color: #ffffff; }
+.fm-card { width: 24em; spacing: 12px; padding: 4px; color: #ffffff; }
 .fm-title { font-size: 1.4em; font-weight: bold; color: #ffffff; }
 .fm-zone {
     spacing: 8px;
-    padding: 28px;
+    padding: 20px;
     border: 2px dashed rgba(160, 120, 255, 0.7);
     border-radius: 24px;
     background-color: rgba(140, 90, 255, 0.12);

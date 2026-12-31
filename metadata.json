@@ -2,7 +2,7 @@
   "uuid": "file-magic@MohammadMosavat.github.io",
   "name": "File Magic",
   "description": "Everything in one GNOME Shell panel: copy files, open the Magic button and convert them in one click. Includes Convert, Settings and About tabs, per-file format selection, themes, panel button styles and default formats per category.\n\nThis extension reads the clipboard when its menu opens, only to find the copied files.\n\nRequires the matching tool: ImageMagick and librsvg (images), FFmpeg (audio and video), LibreOffice (documents), Pandoc (Markdown), FontTools with Brotli (fonts), Poppler (PDF), libheif (HEIC).",
-  "version-name": "2.0",
+  "version-name": "2.1",
   "settings-schema": "org.gnome.shell.extensions.file-magic",
   "url": "https://github.com/MohammadMosavat/file-magic",
   "shell-version": ["48", "49", "50", "51"]
