@@ -196,7 +196,7 @@ export default class FileMagicExtension extends Extension {
         });
         const pages = {
             Convert: card,
-            Settings: scrolled(settingsPage(this._settings)),
+            Settings: scrolled(settingsPage(this._settings, this.metadata)),
             About: aboutPage(this.metadata, () => this._indicator.menu.close()),
         };
         const buttons = {};

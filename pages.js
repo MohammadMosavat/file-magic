@@ -14,7 +14,7 @@ const KINDS = {
     word: 'Documents', markdown: 'Markdown', sheet: 'Sheets', slides: 'Slides',
 };
 
-export function settingsPage(settings) {
+export function settingsPage(settings, metadata) {
     const page = column('fm-page');
     let expanded = null;
 
@@ -53,6 +53,9 @@ export function settingsPage(settings) {
                 settings.set_value('default-formats', new GLib.Variant('a{ss}', next));
             }));
         }
+
+        page.add_child(label('Extension updates', 'fm-heading'));
+        updateSection(page, metadata);
 
         page.add_child(button('Reset all settings', 'fm-option',
             () => settings.list_keys().forEach(key => settings.reset(key))));
@@ -127,12 +130,7 @@ async function updateFromGitHub(metadata) {
     }
 }
 
-export function aboutPage(metadata, onOpen) {
-    const page = column('fm-page');
-    page.add_child(label(`File Magic ${metadata['version-name']}`, 'fm-title'));
-    page.add_child(label('Everything happens right inside this panel — no extra app window. Copy files, open the Magic button and convert in one click.', 'fm-status'));
-    page.add_child(label('Made by MohammadMosavat · GPL-3.0-or-later', 'fm-status'));
-
+function updateSection(page, metadata) {
     const updateStatus = label('', 'fm-status');
     const updateButton = button('Update extension from GitHub ⟳', 'fm-option', async () => {
         updateButton.reactive = false;
@@ -149,6 +147,16 @@ export function aboutPage(metadata, onOpen) {
     });
     page.add_child(updateButton);
     page.add_child(updateStatus);
+}
+
+export function aboutPage(metadata, onOpen) {
+    const page = column('fm-page');
+    page.add_child(label(`File Magic ${metadata['version-name']}`, 'fm-title'));
+    page.add_child(label('Everything happens right inside this panel — no extra app window. Copy files, open the Magic button and convert in one click.', 'fm-status'));
+    page.add_child(label('Made by MohammadMosavat · GPL-3.0-or-later', 'fm-status'));
+
+    page.add_child(label('Extension updates', 'fm-heading'));
+    updateSection(page, metadata);
 
     const links = [
         ['Source code', metadata.url],
